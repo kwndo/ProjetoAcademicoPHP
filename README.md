@@ -28,6 +28,14 @@ Para um banco que já contém dados, preserve os registros existentes. Se a tabe
 
 No dump atual, `criado_em` é `TIMESTAMP` nas duas tabelas e recebe o horário da criação por padrão.
 
+## Deploy no VPS
+
+O catálogo é servido em `/sistema-catalogo/` por um Nginx que termina o HTTPS. A aplicação PHP e seu banco MariaDB rodam no projeto Docker Compose `catalogo-pi` em `/opt/catalogo-pi`. O Nginx encaminha a rota para `127.0.0.1:18081`. O banco fica na rede interna do Compose, sem porta publicada no host.
+
+No ambiente do container PHP, `CATALOGO_DB_CONFIG` aponta para um arquivo PHP privado, fora da raiz web, que retorna as chaves `host`, `banco`, `usuario` e `senha`. A conta da aplicação tem permissões de leitura e escrita no banco do catálogo. O dump é carregado na inicialização de um volume novo do MariaDB.
+
+O cadastro público cria uma conta com perfil `usuario`. Para preparar o primeiro administrador, a equipe com acesso ao banco privado atribui `perfil = 'admin'` à conta cadastrada. A alteração entra em vigor na próxima sessão de login.
+
 ## Listagem por data de criação — proposta para a v1
 
 Escopo baseado no rascunho do PRD de Thiago Ventura, de 30/11/2026.

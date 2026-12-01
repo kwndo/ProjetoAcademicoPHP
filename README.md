@@ -67,6 +67,12 @@ O catálogo é servido em `/sistema-catalogo/` por um Nginx que termina o HTTPS.
 
 No ambiente do container PHP, `CATALOGO_DB_CONFIG` aponta para um arquivo PHP privado, fora da raiz web, que retorna as chaves `host`, `banco`, `usuario` e `senha`. A conta da aplicação tem permissões de leitura e escrita no banco do catálogo. O dump é carregado na inicialização de um volume novo do MariaDB.
 
+### Variáveis da Groq na VPS
+
+O arquivo privado `/opt/catalogo-pi/secrets/groq.env` guarda `GROQ_API_KEY` e, quando configurado, `GROQ_MODEL`. O `compose.override.yaml` monta esse arquivo como somente leitura em `/run/catalogo/groq.env` no container `web`. A variável `CATALOGO_ENV_FILE` aponta para o arquivo dentro do container.
+
+Mantenha a chave nesse arquivo privado. O Compose guarda apenas o caminho do arquivo.
+
 ### Promover uma conta a administrador
 
 1. Peça à pessoa para criar a conta pelo site. O cadastro público atribui o perfil `usuario`.

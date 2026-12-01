@@ -68,9 +68,7 @@ $nome = $_SESSION['usuario_nome'] ?? 'Usuário';
                 <a href="produtos/index.php" class="btn btn-primary">
                     Gerenciar catálogo
                 </a>
-                <?php if (($_SESSION['usuario_perfil'] ?? '') === 'admin'): ?>
-                    <a href="produtos/assistente.php" class="btn btn-outline-primary">Abrir assistente</a>
-                <?php endif; ?>
+                <a href="produtos/assistente.php" class="btn btn-outline-primary">Abrir assistente</a>
             </div>
         </div>
     </div>

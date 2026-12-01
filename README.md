@@ -50,9 +50,11 @@ No dump atual, `criado_em` é `TIMESTAMP` nas duas tabelas e recebe o horário d
 
 ## Assistente do catálogo
 
-Entre como administrador e clique em **Abrir assistente** no painel. A conversa passa por **Assunto**, **Criador** e **Ordem**. Por exemplo, envie “Quero ver o histórico de produtos”, informe o nome do criador e escolha “Mais antigos primeiro”. Se a busca encontrar mais de uma pessoa, escolha a conta antes de definir a ordem.
+Clique em **Abrir assistente** no painel. Usuários comuns podem listar e pesquisar apenas os produtos da própria conta. Por exemplo, pergunte “Qual é o preço do caderno?” ou “Liste meus produtos”. A resposta mostra nome, preço, descrição e data de cadastro. A consulta é vinculada ao usuário da sessão pelo PHP.
 
-O PHP oferece à Groq as ferramentas `abrir_historico`, `buscar_usuarios` e `listar_produtos_por_criador`, uma por etapa. O modelo converte a mensagem em argumentos. O servidor valida os argumentos e executa as consultas de leitura com PDO. O assistente e o histórico manual usam a mesma consulta, com 50 itens por página e desempate pelo ID do produto.
+Para administradores, a conversa passa por **Assunto**, **Criador** e **Ordem**. Por exemplo, envie “Quero ver o histórico de produtos”, informe o nome do criador e escolha “Mais antigos primeiro”. Se a busca encontrar mais de uma pessoa, escolha a conta antes de definir a ordem.
+
+O PHP oferece à Groq as ferramentas `abrir_historico`, `buscar_usuarios` e `listar_produtos_por_criador` no fluxo administrativo. Usuários comuns usam `consultar_meus_produtos`. O modelo converte a mensagem em argumentos. O servidor valida os argumentos e executa as consultas de leitura com PDO. O assistente e o histórico manual usam a mesma consulta, com 50 itens por página e desempate pelo ID do produto.
 
 ### Configurar a Groq
 

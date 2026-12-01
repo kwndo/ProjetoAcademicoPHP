@@ -50,7 +50,7 @@ No dump atual, `criado_em` é `TIMESTAMP` nas duas tabelas e recebe o horário d
 
 ## Assistente do catálogo
 
-Clique em **Abrir assistente** no painel. Usuários comuns podem listar e pesquisar apenas os produtos da própria conta. Por exemplo, pergunte “Qual é o preço do caderno?” ou “Liste meus produtos”. A resposta mostra nome, preço, descrição e data de cadastro. A consulta é vinculada ao usuário da sessão pelo PHP.
+Clique em **Abrir assistente** no painel. Usuários comuns podem listar e pesquisar os produtos da própria conta. Depois de buscar “caderno”, por exemplo, pergunte “E o preço?” ou “Qual é a descrição?” sem repetir o nome. Para mudar a ordem da consulta atual, peça “Mais antigos primeiro” ou “Mais recentes primeiro”. Os resultados mostram nome, preço, descrição e data de cadastro. O PHP limita a consulta ao usuário da sessão.
 
 Para administradores, o assistente identifica o assunto, o criador e a ordem ao longo de uma única conversa. Por exemplo, envie “Quero ver o histórico de produtos”, informe o nome do criador e escolha “Mais antigos primeiro”. Se a busca encontrar mais de uma pessoa, as opções aparecem no chat. O resultado também aparece na conversa.
 

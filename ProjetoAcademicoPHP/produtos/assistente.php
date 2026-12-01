@@ -72,6 +72,9 @@ $rascunho = $_SESSION['assistente_rascunho'] ?? '';
 unset($_SESSION['assistente_aviso'], $_SESSION['assistente_rascunho']);
 $resultado = null;
 $mostrarDetalhes = !$administrador;
+$ordemResultado = ($conversa['ordem'] ?? null) === 'ASC' ? 'ASC' : 'DESC';
+$detalheResultado = $administrador ? null : ($conversa['detalhe'] ?? null);
+$tituloResultado = 'Produtos encontrados';
 $linkHistorico = $administrador ? 'historico.php' : 'index.php';
 if ($administrador && $conversa['etapa'] === 'resultado') {
     $criadorId = (int) $conversa['criador']['id'];
@@ -79,7 +82,14 @@ if ($administrador && $conversa['etapa'] === 'resultado') {
     $linkHistorico .= '?' . http_build_query(['criador' => $criadorId, 'ordem' => $conversa['ordem']]);
 } elseif (!$administrador && isset($conversa['pesquisa'])) {
     $pagina = filter_input(INPUT_GET, 'pagina', FILTER_VALIDATE_INT) ?: 1;
-    $resultado = historicoProdutos($pdo, (int) $_SESSION['usuario_id'], 'DESC', $pagina, $conversa['pesquisa']);
+    $resultado = historicoProdutos($pdo, (int) $_SESSION['usuario_id'], $ordemResultado, $pagina, $conversa['pesquisa']);
+    if ($resultado['total'] === 1) {
+        $tituloResultado = match ($detalheResultado) {
+            'preco' => 'Preço do produto',
+            'descricao' => 'Descrição do produto',
+            default => $tituloResultado,
+        };
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -121,7 +131,7 @@ if ($administrador && $conversa['etapa'] === 'resultado') {
             <h1 class="h3 mb-1">Assistente do catálogo</h1>
             <p class="text-secondary mb-0"><?= $administrador
                 ? 'Consulte os produtos cadastrados por uma pessoa, em ordem de criação.'
-                : 'Busque seus produtos pelo nome e confira preço, descrição e data de cadastro.' ?></p>
+                : 'Busque um produto, faça uma pergunta sobre ele ou mude a ordem dos resultados.' ?></p>
         </div>
         <a class="btn btn-outline-secondary" href="<?= $administrador ? 'historico.php' : 'index.php' ?>"><?= $administrador ? 'Abrir histórico manual' : 'Meus produtos' ?></a>
     </div>
@@ -174,8 +184,8 @@ if ($administrador && $conversa['etapa'] === 'resultado') {
                         <section aria-labelledby="titulo-resultado" class="border rounded-3 p-3">
                             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                                 <div>
-                                    <h2 class="h5 mb-1" id="titulo-resultado">Produtos encontrados</h2>
-                                    <p class="small text-secondary mb-0"><?= $resultado['total'] ?> no total · <?= $administrador && $conversa['ordem'] === 'ASC' ? 'Mais antigos primeiro' : 'Mais recentes primeiro' ?></p>
+                                    <h2 class="h5 mb-1" id="titulo-resultado"><?= $tituloResultado ?></h2>
+                                    <p class="small text-secondary mb-0"><?= $resultado['total'] ?> no total · <?= $ordemResultado === 'ASC' ? 'Mais antigos primeiro' : 'Mais recentes primeiro' ?></p>
                                 </div>
                                 <a class="btn btn-outline-primary btn-sm" href="<?= htmlspecialchars($linkHistorico, ENT_QUOTES, 'UTF-8') ?>"><?= $administrador ? 'Abrir listagem completa' : 'Gerenciar meus produtos' ?></a>
                             </div>
@@ -192,6 +202,22 @@ if ($administrador && $conversa['etapa'] === 'resultado') {
                                         <a class="btn btn-sm btn-outline-secondary" href="?pagina=<?= $resultado['pagina'] + 1 ?>#titulo-resultado">Próxima</a>
                                     <?php endif; ?>
                                 </nav>
+                            <?php endif; ?>
+                            <?php if (!$administrador && $resultado['total'] > 0): ?>
+                                <form method="post" class="d-flex flex-wrap gap-2 mt-3" aria-label="Continuar consulta" data-enviar-mensagem>
+                                    <input type="hidden" name="csrf_token" value="<?= $token ?>">
+                                    <input type="hidden" name="acao" value="mensagem">
+                                    <?php if ($conversa['pesquisa'] !== ''): ?>
+                                        <?php if ($detalheResultado !== 'preco'): ?>
+                                            <button class="btn btn-sm btn-outline-primary" name="mensagem" value="E o preço?">Ver preço</button>
+                                        <?php endif; ?>
+                                        <?php if ($detalheResultado !== 'descricao'): ?>
+                                            <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Qual é a descrição?">Ver descrição</button>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                    <?php $outraOrdem = $ordemResultado === 'ASC' ? 'Mais recentes primeiro' : 'Mais antigos primeiro'; ?>
+                                    <button class="btn btn-sm btn-outline-primary" name="mensagem" value="<?= $outraOrdem ?>"><?= $outraOrdem ?></button>
+                                </form>
                             <?php endif; ?>
                         </section>
                     </li>

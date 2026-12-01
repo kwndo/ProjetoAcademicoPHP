@@ -23,6 +23,8 @@ function chamarFerramentaGroq(string $mensagem, array $ferramenta, string $instr
         throw new RuntimeException('O assistente precisa de uma chave da Groq e da extensão cURL no servidor.');
     }
 
+    $instrucao = 'Chame exatamente uma vez a função ' . $ferramenta['name']
+        . '. Preencha seus argumentos e não responda com texto. ' . $instrucao;
     $chamada = curl_init('https://api.groq.com/openai/v1/chat/completions');
     curl_setopt_array($chamada, [
         CURLOPT_POST => true,

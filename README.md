@@ -34,7 +34,30 @@ O catálogo é servido em `/sistema-catalogo/` por um Nginx que termina o HTTPS.
 
 No ambiente do container PHP, `CATALOGO_DB_CONFIG` aponta para um arquivo PHP privado, fora da raiz web, que retorna as chaves `host`, `banco`, `usuario` e `senha`. A conta da aplicação tem permissões de leitura e escrita no banco do catálogo. O dump é carregado na inicialização de um volume novo do MariaDB.
 
-O cadastro público cria uma conta com perfil `usuario`. Para preparar o primeiro administrador, a equipe com acesso ao banco privado atribui `perfil = 'admin'` à conta cadastrada. A alteração entra em vigor na próxima sessão de login.
+### Promover uma conta a administrador
+
+1. Peça à pessoa para criar a conta pelo site. O cadastro público atribui o perfil `usuario`.
+2. Acesse o VPS por SSH e abra o MariaDB do catálogo. Informe a senha administrativa do banco quando o cliente pedir.
+
+   ```bash
+   cd /opt/catalogo-pi
+   docker compose exec db mariadb -u root -p sistema_catalogo
+   ```
+
+3. Troque `pessoa@exemplo.com` pelo e-mail cadastrado e execute a promoção. A consulta seguinte confirma se a conta ficou com o perfil `admin`.
+
+   ```sql
+   UPDATE usuarios
+   SET perfil = 'admin'
+   WHERE email = 'pessoa@exemplo.com'
+     AND perfil = 'usuario';
+
+   SELECT id, nome, email, perfil
+   FROM usuarios
+   WHERE email = 'pessoa@exemplo.com';
+   ```
+
+4. Peça à pessoa para sair e entrar novamente no catálogo para carregar a nova permissão.
 
 ## Listagem por data de criação — proposta para a v1
 

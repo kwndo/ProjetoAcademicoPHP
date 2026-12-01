@@ -9,7 +9,27 @@ Catálogo de produtos com autenticação e gerenciamento de usuários. O projeto
 - Cadastro, listagem, edição e exclusão de produtos da conta logada. O cadastro vincula o produto ao usuário da sessão por `usuario_id`.
 - A listagem atual de produtos exibe `criado_em` e ordena pelo ID decrescente.
 
-## Executar localmente
+## Executar localmente com Docker
+
+Com o Docker Desktop em execução, abra um terminal na raiz do repositório e execute:
+
+```powershell
+docker compose up -d --build --wait
+```
+
+Acesse o [catálogo local](http://localhost:8080/sistema-catalogo/). O MariaDB importa o esquema na primeira inicialização e mantém os dados no volume do projeto. Para usar outra porta, defina `CATALOGO_PORT` no `.env` e ajuste o endereço no navegador. O chat usa `GROQ_API_KEY` do mesmo arquivo.
+
+Para testar o assistente, crie uma conta em [Cadastro](http://localhost:8080/sistema-catalogo/cadastro.php). Abra o banco local e execute o `UPDATE` da seção [Promover uma conta a administrador](#promover-uma-conta-a-administrador) com o e-mail cadastrado.
+
+```powershell
+docker compose exec db mariadb -u catalogo_app -p sistema_catalogo
+```
+
+A senha padrão da conta de banco local é `catalogo-local`. Se você definiu `CATALOGO_LOCAL_DB_PASSWORD` antes de inicializar o volume, use o valor configurado. A senha local é independente da senha do banco na VPS.
+
+Para parar a aplicação e manter os dados, execute `docker compose down`.
+
+## Executar localmente com XAMPP
 
 1. Tenha PHP com a extensão `pdo_mysql` habilitada, um servidor MySQL ou MariaDB e um servidor web com suporte a PHP.
 2. Sirva a pasta interna [`ProjetoAcademicoPHP/`](ProjetoAcademicoPHP/) em `/sistema-catalogo/`. Por exemplo, no XAMPP, coloque uma cópia dessa pasta em `htdocs/sistema-catalogo`. Os redirecionamentos de autenticação e logout usam esse caminho.

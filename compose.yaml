@@ -1,0 +1,48 @@
+name: catalogo-local
+
+services:
+  web:
+    build: ./docker
+    ports:
+      - '127.0.0.1:${CATALOGO_PORT:-8080}:80'
+    environment:
+      CATALOGO_DB_CONFIG: /opt/catalogo/conexao-local.php
+      CATALOGO_DB_PASSWORD: ${CATALOGO_LOCAL_DB_PASSWORD:-catalogo-local}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+    volumes:
+      - ./ProjetoAcademicoPHP:/var/www/html/sistema-catalogo:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - web
+      - banco
+
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: sistema_catalogo
+      MARIADB_USER: catalogo_app
+      MARIADB_PASSWORD: ${CATALOGO_LOCAL_DB_PASSWORD:-catalogo-local}
+      MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+      MARIADB_ROOT_HOST: localhost
+    volumes:
+      - banco:/var/lib/mysql
+      - ./ProjetoAcademicoPHP/sistema_catalogo.sql:/docker-entrypoint-initdb.d/01-sistema-catalogo.sql:ro
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 3s
+      timeout: 3s
+      retries: 18
+      start_period: 20s
+    networks:
+      - banco
+
+networks:
+  web:
+  banco:
+    internal: true
+
+volumes:
+  banco:

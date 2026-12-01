@@ -70,7 +70,6 @@ $token = gerarTokenCsrf();
 $aviso = $_SESSION['assistente_aviso'] ?? '';
 $rascunho = $_SESSION['assistente_rascunho'] ?? '';
 unset($_SESSION['assistente_aviso'], $_SESSION['assistente_rascunho']);
-$etapas = ['assunto' => '1. Assunto', 'criador' => '2. Criador', 'ordem' => '3. Ordem'];
 $resultado = null;
 $mostrarDetalhes = !$administrador;
 $linkHistorico = $administrador ? 'historico.php' : 'index.php';
@@ -91,7 +90,22 @@ if ($administrador && $conversa['etapa'] === 'resultado') {
     <title>Assistente | Sistema Catálogo</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        .conversa-mensagens { max-height: 19rem; overflow-y: auto; }
+        .conversa-mensagens {
+            max-height: min(34rem, 60vh);
+            min-height: 10rem;
+            overflow-y: auto;
+        }
+
+        .conversa-mensagens > li { flex: 0 0 auto; min-width: 0; }
+        .conversa-fala { max-width: min(100%, 44rem); }
+        .conversa-produtos { max-height: 14rem; overflow: auto; }
+
+        @media (max-width: 575.98px) {
+            .conversa-mensagens { max-height: 49vh; }
+            .conversa-produtos .table { table-layout: fixed; }
+            .conversa-produtos th { font-size: .875rem; }
+            .conversa-produtos :is(th, td) { overflow-wrap: anywhere; white-space: normal !important; }
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -113,94 +127,92 @@ if ($administrador && $conversa['etapa'] === 'resultado') {
     </div>
 
     <section class="card border-0 shadow-sm" aria-label="Conversa com o assistente">
-        <?php if ($administrador): ?>
-        <div class="card-header bg-white py-3 px-3 px-md-4">
-            <ol class="d-flex flex-wrap gap-2 gap-md-4 list-unstyled m-0 small" aria-label="Etapas da consulta">
-                <?php foreach ($etapas as $etapa => $titulo): ?>
-                    <?php $ativa = $conversa['etapa'] === $etapa; ?>
-                    <li class="<?= $ativa ? 'fw-semibold text-primary-emphasis' : 'text-secondary' ?>"<?= $ativa ? ' aria-current="step"' : '' ?>>
-                        <?= $titulo ?>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
-        </div>
-        <?php endif; ?>
         <div class="card-body p-3 p-md-4">
-            <ul id="mensagens" class="conversa-mensagens list-unstyled mb-4 d-flex flex-column gap-3" aria-label="Mensagens" tabindex="0">
+            <ul id="mensagens" class="conversa-mensagens list-unstyled mb-3 d-flex flex-column gap-3" aria-label="Mensagens" tabindex="0">
                 <?php foreach ($conversa['mensagens'] as $fala): ?>
                     <?php $enviada = $fala['origem'] === 'usuario'; ?>
-                    <li class="<?= $enviada ? 'align-self-end bg-primary-subtle text-primary-emphasis' : 'align-self-start bg-body-tertiary' ?> rounded-3 px-3 py-2 text-break">
+                    <li class="conversa-fala <?= $enviada ? 'align-self-end bg-primary-subtle text-primary-emphasis' : 'align-self-start bg-body-tertiary' ?> rounded-3 px-3 py-2 text-break">
                         <strong class="small d-block"><?= $enviada ? 'Você' : 'Assistente' ?></strong>
                         <?= htmlspecialchars($fala['texto'], ENT_QUOTES, 'UTF-8') ?>
                     </li>
                 <?php endforeach; ?>
+
+                <?php if ($conversa['candidatos'] !== []): ?>
+                    <li>
+                        <form method="post" class="d-flex flex-wrap gap-2" aria-label="Escolher o criador">
+                            <input type="hidden" name="csrf_token" value="<?= $token ?>">
+                            <input type="hidden" name="acao" value="escolher">
+                            <?php foreach ($conversa['candidatos'] as $candidato): ?>
+                                <button class="btn btn-sm btn-outline-primary" name="criador_id" value="<?= (int) $candidato['id'] ?>">
+                                    <?= htmlspecialchars($candidato['nome'], ENT_QUOTES, 'UTF-8') ?> <small>#<?= (int) $candidato['id'] ?></small>
+                                </button>
+                            <?php endforeach; ?>
+                        </form>
+                    </li>
+                <?php endif; ?>
+
+                <?php if ($resultado === null && (($administrador && in_array($conversa['etapa'], ['assunto', 'ordem'], true))
+                    || (!$administrador && count($conversa['mensagens']) === 1))): ?>
+                    <li>
+                        <form method="post" class="d-flex flex-wrap gap-2" data-enviar-mensagem>
+                            <input type="hidden" name="csrf_token" value="<?= $token ?>">
+                            <input type="hidden" name="acao" value="mensagem">
+                            <?php if (!$administrador): ?>
+                                <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Liste os meus produtos">Listar meus produtos</button>
+                            <?php elseif ($conversa['etapa'] === 'assunto'): ?>
+                                <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Quero ver o histórico de produtos">Ver histórico de produtos</button>
+                            <?php else: ?>
+                                <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Mais antigos primeiro">Mais antigos primeiro</button>
+                                <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Mais recentes primeiro">Mais recentes primeiro</button>
+                            <?php endif; ?>
+                        </form>
+                    </li>
+                <?php endif; ?>
+
+                <?php if ($resultado !== null): ?>
+                    <li>
+                        <section aria-labelledby="titulo-resultado" class="border rounded-3 p-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                                <div>
+                                    <h2 class="h5 mb-1" id="titulo-resultado">Produtos encontrados</h2>
+                                    <p class="small text-secondary mb-0"><?= $resultado['total'] ?> no total · <?= $administrador && $conversa['ordem'] === 'ASC' ? 'Mais antigos primeiro' : 'Mais recentes primeiro' ?></p>
+                                </div>
+                                <a class="btn btn-outline-primary btn-sm" href="<?= htmlspecialchars($linkHistorico, ENT_QUOTES, 'UTF-8') ?>"><?= $administrador ? 'Abrir listagem completa' : 'Gerenciar meus produtos' ?></a>
+                            </div>
+                            <div class="conversa-produtos" aria-label="Produtos da resposta" tabindex="0">
+                                <?php require __DIR__ . '/../includes/tabela_historico.php'; ?>
+                            </div>
+                            <?php if (!$administrador && $resultado['paginas'] > 1): ?>
+                                <nav class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="Paginação dos produtos">
+                                    <?php if ($resultado['pagina'] > 1): ?>
+                                        <a class="btn btn-sm btn-outline-secondary" href="?pagina=<?= $resultado['pagina'] - 1 ?>#titulo-resultado">Anterior</a>
+                                    <?php endif; ?>
+                                    <span class="small">Página <?= $resultado['pagina'] ?> de <?= $resultado['paginas'] ?></span>
+                                    <?php if ($resultado['pagina'] < $resultado['paginas']): ?>
+                                        <a class="btn btn-sm btn-outline-secondary" href="?pagina=<?= $resultado['pagina'] + 1 ?>#titulo-resultado">Próxima</a>
+                                    <?php endif; ?>
+                                </nav>
+                            <?php endif; ?>
+                        </section>
+                    </li>
+                <?php endif; ?>
             </ul>
 
             <?php if ($aviso !== ''): ?>
                 <p class="alert alert-warning" role="alert"><?= htmlspecialchars($aviso, ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
 
-            <?php if ($conversa['candidatos'] !== []): ?>
-                <form method="post" class="d-flex flex-wrap gap-2 mb-3" aria-label="Escolher o criador">
-                    <input type="hidden" name="csrf_token" value="<?= $token ?>">
-                    <input type="hidden" name="acao" value="escolher">
-                    <?php foreach ($conversa['candidatos'] as $candidato): ?>
-                        <button class="btn btn-sm btn-outline-primary" name="criador_id" value="<?= (int) $candidato['id'] ?>">
-                            <?= htmlspecialchars($candidato['nome'], ENT_QUOTES, 'UTF-8') ?> <small>#<?= (int) $candidato['id'] ?></small>
-                        </button>
-                    <?php endforeach; ?>
-                </form>
-            <?php endif; ?>
-
             <?php if (!$administrador || $resultado === null): ?>
-                <form method="post" class="mb-3" data-enviar-mensagem>
+                <form method="post" data-enviar-mensagem>
                     <input type="hidden" name="csrf_token" value="<?= $token ?>">
                     <input type="hidden" name="acao" value="mensagem">
-                    <label for="mensagem" class="form-label fw-semibold">Sua mensagem</label>
+                    <label for="mensagem" class="visually-hidden">Sua mensagem</label>
                     <div class="d-flex flex-wrap flex-sm-nowrap gap-2">
                         <input type="text" id="mensagem" name="mensagem" class="form-control" maxlength="500" required
-                            value="<?= htmlspecialchars($rascunho, ENT_QUOTES, 'UTF-8') ?>">
+                            placeholder="Digite sua mensagem" value="<?= htmlspecialchars($rascunho, ENT_QUOTES, 'UTF-8') ?>">
                         <button class="btn btn-primary" type="submit">Enviar</button>
                     </div>
                 </form>
-                <?php if (($administrador && in_array($conversa['etapa'], ['assunto', 'ordem'], true))
-                    || (!$administrador && count($conversa['mensagens']) === 1)): ?>
-                    <form method="post" class="d-flex flex-wrap gap-2" data-enviar-mensagem>
-                        <input type="hidden" name="csrf_token" value="<?= $token ?>">
-                        <input type="hidden" name="acao" value="mensagem">
-                        <?php if (!$administrador): ?>
-                            <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Liste os meus produtos">Listar meus produtos</button>
-                        <?php elseif ($conversa['etapa'] === 'assunto'): ?>
-                            <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Quero ver o histórico de produtos">Ver histórico de produtos</button>
-                        <?php else: ?>
-                            <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Mais antigos primeiro">Mais antigos primeiro</button>
-                            <button class="btn btn-sm btn-outline-primary" name="mensagem" value="Mais recentes primeiro">Mais recentes primeiro</button>
-                        <?php endif; ?>
-                    </form>
-                <?php endif; ?>
-            <?php endif; ?>
-            <?php if ($resultado !== null): ?>
-                <section aria-labelledby="titulo-resultado" class="border rounded-3 p-3 mb-3">
-                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-                        <div>
-                            <h2 class="h5 mb-1" id="titulo-resultado">Produtos encontrados</h2>
-                            <p class="small text-secondary mb-0"><?= $resultado['total'] ?> no total · <?= $administrador && $conversa['ordem'] === 'ASC' ? 'Mais antigos primeiro' : 'Mais recentes primeiro' ?></p>
-                        </div>
-                        <a class="btn btn-outline-primary btn-sm" href="<?= htmlspecialchars($linkHistorico, ENT_QUOTES, 'UTF-8') ?>"><?= $administrador ? 'Abrir listagem completa' : 'Gerenciar meus produtos' ?></a>
-                    </div>
-                    <?php require __DIR__ . '/../includes/tabela_historico.php'; ?>
-                    <?php if (!$administrador && $resultado['paginas'] > 1): ?>
-                        <nav class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="Paginação dos produtos">
-                            <?php if ($resultado['pagina'] > 1): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="?pagina=<?= $resultado['pagina'] - 1 ?>#titulo-resultado">Anterior</a>
-                            <?php endif; ?>
-                            <span class="small">Página <?= $resultado['pagina'] ?> de <?= $resultado['paginas'] ?></span>
-                            <?php if ($resultado['pagina'] < $resultado['paginas']): ?>
-                                <a class="btn btn-sm btn-outline-secondary" href="?pagina=<?= $resultado['pagina'] + 1 ?>#titulo-resultado">Próxima</a>
-                            <?php endif; ?>
-                        </nav>
-                    <?php endif; ?>
-                </section>
             <?php endif; ?>
 
             <?php if (count($conversa['mensagens']) > 1): ?>

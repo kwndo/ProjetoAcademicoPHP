@@ -14,28 +14,19 @@ Catálogo de produtos com autenticação e gerenciamento de usuários. O projeto
 1. Tenha PHP com a extensão `pdo_mysql` habilitada, um servidor MySQL ou MariaDB e um servidor web com suporte a PHP.
 2. Sirva a pasta interna [`ProjetoAcademicoPHP/`](ProjetoAcademicoPHP/) em `/sistema-catalogo/`. Por exemplo, no XAMPP, coloque uma cópia dessa pasta em `htdocs/sistema-catalogo`. Os redirecionamentos de autenticação e logout usam esse caminho.
 3. Configure host, banco e credenciais em [`config/conexao.php`](ProjetoAcademicoPHP/config/conexao.php). O nome esperado do banco é `sistema_catalogo`.
-4. Crie e selecione o banco `sistema_catalogo` e importe o dump [`sistema_catalogo.sql`](sistema_catalogo.sql), na raiz do repositório.
-5. Em um banco local recém-importado, com a tabela `produtos` vazia, adicione a coluna `usuario_id` esperada pelo código.
+4. No phpMyAdmin, crie e selecione o banco `sistema_catalogo`. Importe o arquivo [`sistema_catalogo.sql`](ProjetoAcademicoPHP/sistema_catalogo.sql), que cria as tabelas vazias, incluindo `produtos.usuario_id`.
+5. Abra `http://localhost/sistema-catalogo/cadastro.php` e cadastre a conta que será usada para administração. O PHP salva o hash da senha e atribui o perfil inicial `usuario`.
+6. No phpMyAdmin, abra a tabela `usuarios`, localize a conta pelo e-mail e altere o campo `perfil` para `admin`.
+7. Abra `http://localhost/sistema-catalogo/login.php` e entre com a conta.
 
-   ```sql
-   ALTER TABLE produtos ADD COLUMN usuario_id INT NOT NULL;
-   ```
-
-   Se o banco já tiver produtos, identifique o criador de cada registro antes de tornar a coluna obrigatória.
-6. Na raiz do repositório, execute `php ProjetoAcademicoPHP/criar_usuario_inicial.php`. O script cadastra `admin@catalogo.local` com a senha definida no próprio arquivo. Como o padrão do dump é `usuario`, atribua o perfil de administrador à conta inicial.
-
-   ```sql
-   UPDATE usuarios SET perfil = 'admin' WHERE email = 'admin@catalogo.local';
-   ```
-
-7. Abra `http://localhost/sistema-catalogo/login.php` e entre com a conta criada.
+Para um banco que já contém dados, preserve os registros existentes. Se a tabela `produtos` ainda estiver sem `usuario_id`, adicione a coluna e associe cada produto ao criador correto antes de torná-la obrigatória.
 
 | Tabela | Colunas usadas pelo PHP |
 | --- | --- |
 | `usuarios` | `id`, `nome`, `email`, `senha`, `perfil`, `criado_em` |
 | `produtos` | `id`, `nome`, `descricao`, `preco`, `usuario_id`, `criado_em` |
 
-No dump atual, `criado_em` é `TIMESTAMP` nas duas tabelas e recebe o horário da criação por padrão. O cadastro público envia `0` como perfil, enquanto o dump espera `admin` ou `usuario`. Em modo SQL estrito, essa divergência pode impedir o cadastro público.
+No dump atual, `criado_em` é `TIMESTAMP` nas duas tabelas e recebe o horário da criação por padrão.
 
 ## Listagem por data de criação — proposta para a v1
 

@@ -32,6 +32,7 @@ CREATE TABLE `produtos` (
   `nome` varchar(100) NOT NULL,
   `descricao` text DEFAULT NULL,
   `preco` decimal(10,2) NOT NULL,
+  `usuario_id` int(11) NOT NULL,
   `criado_em` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -51,13 +52,6 @@ CREATE TABLE `usuarios` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- Despejando dados para a tabela `usuarios`
---
-
-INSERT INTO `usuarios` (`id`, `nome`, `email`, `senha`, `criado_em`, `perfil`) VALUES
-(1, 'kawan', 'kawandias317@gmail.com', '$2y$10$7skBliX.07FJvmy3NnGheequclq08oTbwiAjbRjRKV4rGeIBzqFY2', '2026-10-22 12:57:01', '');
-
---
 -- Índices para tabelas despejadas
 --
 
@@ -65,7 +59,8 @@ INSERT INTO `usuarios` (`id`, `nome`, `email`, `senha`, `criado_em`, `perfil`) V
 -- Índices de tabela `produtos`
 --
 ALTER TABLE `produtos`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `produtos_usuario_id` (`usuario_id`);
 
 --
 -- Índices de tabela `usuarios`
@@ -88,7 +83,7 @@ ALTER TABLE `produtos`
 -- AUTO_INCREMENT de tabela `usuarios`
 --
 ALTER TABLE `usuarios`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

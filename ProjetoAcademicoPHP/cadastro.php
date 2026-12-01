@@ -29,13 +29,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $insercao = $pdo->prepare(
                 'INSERT INTO usuarios (nome, email, senha, perfil)
-                 VALUES (:nome, :email, :senha, 0)'
+                 VALUES (:nome, :email, :senha, :perfil)'
             );
 
             $insercao->execute([
                 'nome'  => $nome,
                 'email' => $email,
-                'senha' => $senhaHash
+                'senha' => $senhaHash,
+                'perfil' => 'usuario'
             ]);
 
             $sucesso = 'Usuário cadastrado com sucesso!';

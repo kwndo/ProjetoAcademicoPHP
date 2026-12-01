@@ -28,6 +28,19 @@ Para um banco que já contém dados, preserve os registros existentes. Se a tabe
 
 No dump atual, `criado_em` é `TIMESTAMP` nas duas tabelas e recebe o horário da criação por padrão.
 
+## Assistente do catálogo
+
+Entre como administrador e clique em **Abrir assistente** no painel. A conversa passa por **Assunto**, **Criador** e **Ordem**. Por exemplo, envie “Quero ver o histórico de produtos”, informe o nome do criador e escolha “Mais antigos primeiro”. Se a busca encontrar mais de uma pessoa, escolha a conta antes de definir a ordem.
+
+O PHP oferece à Groq as ferramentas `abrir_historico`, `buscar_usuarios` e `listar_produtos_por_criador`, uma por etapa. O modelo converte a mensagem em argumentos. O servidor valida os argumentos e executa as consultas de leitura com PDO. O assistente e o histórico manual usam a mesma consulta, com 50 itens por página e desempate pelo ID do produto.
+
+### Configurar a Groq
+
+- Habilite as extensões PHP `curl`, `mbstring` e `pdo_mysql`.
+- Na raiz do repositório, crie `.env` com `GROQ_API_KEY=sua_chave`. Opcionalmente, configure `GROQ_MODEL`. O padrão é `openai/gpt-oss-20b`.
+- Se a aplicação estiver em uma cópia separada para XAMPP ou no VPS, defina `CATALOGO_ENV_FILE` no ambiente do PHP com o caminho absoluto do `.env` privado. Também é possível fornecer `GROQ_API_KEY` diretamente no ambiente do processo.
+- Mantenha o `.env` fora da pasta que o servidor web publica. A Groq recebe o texto digitado a cada etapa para interpretar a opção escolhida. Os resultados do banco são montados pelo PHP.
+
 ## Deploy no VPS
 
 O catálogo é servido em `/sistema-catalogo/` por um Nginx que termina o HTTPS. A aplicação PHP e seu banco MariaDB rodam no projeto Docker Compose `catalogo-pi` em `/opt/catalogo-pi`. O Nginx encaminha a rota para `127.0.0.1:18081`. O banco fica na rede interna do Compose, sem porta publicada no host.
@@ -59,14 +72,14 @@ No ambiente do container PHP, `CATALOGO_DB_CONFIG` aponta para um arquivo PHP pr
 
 4. Peça à pessoa para sair e entrar novamente no catálogo para carregar a nova permissão.
 
-## Listagem por data de criação — proposta para a v1
+## Listagem por data de criação — PRD da v1
 
 Escopo baseado no rascunho do PRD de Thiago Ventura, de 30/11/2026.
 
 - Registrar data e hora de criação de produtos e usuários em campos `DATETIME` preenchidos no cadastro. A interface deve exibir a data sem permitir sua edição.
 - Exibir nome do produto, usuário criador e data e hora de criação. O administrador pode consultar os produtos de qualquer usuário, filtrar pelo criador e escolher entre mais antigos ou mais recentes primeiro. O seletor de usuários deve apresentar os nomes em ordem alfabética.
 - Permitir que o administrador conceda uma permissão de acesso à nova listagem. O PHP deve verificar a permissão e o escopo dos dados a cada acesso, inclusive por URL direta. O escopo de usuários comuns com a permissão ainda precisa ser definido.
-- Permitir que o administrador consulte pelo chat os produtos de um usuário em ordem de criação. A resposta deve usar os mesmos dados da tela. A existência e a integração do chat precisam ser confirmadas.
+- O administrador pode consultar pelo assistente os produtos de um usuário em ordem de criação. A resposta usa a mesma consulta do histórico manual.
 - Aproveitar o PHP e o banco SQL existentes. A estrutura da consulta deve permitir a inclusão de novos filtros.
 
 ### Critérios de aceite
@@ -79,7 +92,7 @@ Escopo baseado no rascunho do PRD de Thiago Ventura, de 30/11/2026.
 
 - Definir se a permissão dá acesso só aos próprios produtos ou também aos de outros usuários, e se também libera o chat.
 - Verificar se os registros antigos já têm data e decidir como tratar os que estiverem sem data.
-- Definir a ordem padrão e a necessidade de paginação.
+- Validar a ordem padrão do histórico manual, que mostra os mais recentes primeiro, e o tamanho atual da página, de 50 produtos.
 - Validar os filtros por nome do produto e intervalo de datas, além dos índices por criador e data de criação sugeridos no PRD.
 
 Estoque, CRM, histórico de ações, exportação CSV e painel com totais por usuário ficam fora da v1.
